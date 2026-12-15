@@ -1,0 +1,43 @@
+name: runner demo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Who am I
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          "OS: $($os.Caption) $($os.Version)"
+          "CPUs: $env:NUMBER_OF_PROCESSORS"
+          "Disk: " + [math]::Round((Get-PSDrive C).Free/1GB) + " GB free"
+          "node: $(node --version)"
+          "npm: $(npm --version)"
+          python --version
+      - name: Make a file
+        shell: pwsh
+        run: Set-Content -Path hello-windows.txt -Value "built on $(Get-Date -Format o) by $env:RUNNER_OS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-output
+          path: hello-windows.txt
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Who am I
+        run: |
+          sw_vers
+          echo "arch: $(uname -m)"
+          echo "cpus: $(sysctl -n hw.ncpu)"
+          xcodebuild -version
+          node --version
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: uname -a; cat /etc/os-release | head -2; nproc; free -h | head -2
